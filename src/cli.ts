@@ -10,17 +10,20 @@ import { buildAgent } from "./graph.js";
 import { loadExperienceBank } from "./lib/experienceBank.js";
 import { Tracker } from "./lib/tracker.js";
 import { createModel } from "./model.js";
+import { resolveSystemPrompt } from "./promptSource.js";
 import type { FitReport } from "./schemas.js";
 
 const config = loadConfig();
 const { entries, source } = loadExperienceBank(config.experiencePath);
 const tracker = new Tracker(config.trackerPath);
+const prompt = await resolveSystemPrompt();
 const agent = buildAgent({
   model: createModel(config),
   experience: entries,
   structuredOutput: config.structuredOutput,
   tracker,
   checkpointer: SqliteSaver.fromConnString("data/checkpoints.db"),
+  systemPrompt: prompt.text,
 });
 
 const rl = createInterface({ input: stdin, output: stdout });
@@ -68,7 +71,7 @@ async function run(input: unknown, runConfig: { configurable: { thread_id: strin
 }
 
 async function main() {
-  console.log(`job-copilot CLI · experience bank: ${source} (${entries.length} entries)`);
+  console.log(`job-copilot CLI · experience bank: ${source} (${entries.length} entries) · prompt: ${prompt.source}`);
   const company = await rl.question("Company: ");
   const role = await rl.question("Role: ");
   const threadId = threadIdFor(company, role);

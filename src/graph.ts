@@ -46,6 +46,8 @@ export interface BuildAgentOptions {
   structuredOutput?: StructuredOutputStrategy;
   /** The application tracker that save_application writes to. */
   tracker: Tracker;
+  /** Defaults to the local prompt; see resolveSystemPrompt for the hub. */
+  systemPrompt?: string;
   /** Only for the CLI and tests; the dev server brings its own persistence. */
   checkpointer?: BaseCheckpointSaver;
 }
@@ -60,6 +62,7 @@ export function buildAgent({
   structuredOutput = "tool",
   tracker,
   checkpointer,
+  systemPrompt = SYSTEM_PROMPT,
 }: BuildAgentOptions) {
   return createAgent({
     model,
@@ -69,7 +72,7 @@ export function buildAgent({
       createSaveApplicationTool(tracker),
       createListApplicationsTool(tracker),
     ],
-    systemPrompt: SYSTEM_PROMPT,
+    systemPrompt,
     responseFormat: fitReportFormat(structuredOutput),
     // Order matters: before-hooks run first to last, after-hooks last to first.
     middleware: [

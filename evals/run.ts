@@ -5,7 +5,16 @@ import { loadConfig } from "../src/config.js";
 import { loadExperienceBank } from "../src/lib/experienceBank.js";
 import { createModel } from "../src/model.js";
 import { PROMPT_VERSION } from "../src/prompts.js";
-import { answerLength, grounding, requirementsRecall, type TargetOutputs } from "./evaluators.js";
+import { resolveSystemPrompt } from "../src/promptSource.js";
+import {
+  answerLength,
+  avgFitScore,
+  grounding,
+  loadJudgeExamples,
+  requirementsRecall,
+  unverifiedShare,
+  type TargetOutputs,
+} from "./evaluators.js";
 import { DATASET_NAME, FIXTURE_DIR, loadExamples } from "./examples.js";
 import { createTarget } from "./target.js";
 
@@ -27,9 +36,19 @@ const structuredOutput = (values.strategy ?? config.structuredOutput) as "tool" 
 const model = createModel(config);
 const judge = createModel({ ...config, model: process.env.JUDGE_MODEL || config.model });
 const { entries, source } = loadExperienceBank(config.experiencePath);
-const target = createTarget({ model, experience: entries, structuredOutput });
+const prompt = await resolveSystemPrompt();
+const judgeExamples = loadJudgeExamples();
+const target = createTarget({ model, experience: entries, structuredOutput, systemPrompt: prompt.text });
 
-const metadata = { model: config.model, promptVersion: PROMPT_VERSION, structuredOutput, experienceSource: source };
+const promptVersion = prompt.source === "local" ? PROMPT_VERSION : prompt.source;
+const metadata = {
+  model: config.model,
+  promptVersion,
+  promptSource: prompt.source,
+  structuredOutput,
+  experienceSource: source,
+  judgeFewShot: judgeExamples.length,
+};
 
 if (values.local) {
   for (const ex of loadExamples(FIXTURE_DIR)) {
@@ -37,7 +56,7 @@ if (values.local) {
     const results = [
       requirementsRecall(out, ex.referenceOutputs),
       answerLength(out),
-      await grounding(out, judge),
+      await grounding(out, judge, judgeExamples),
     ];
     console.log(`\n${ex.id}`);
     for (const r of results) console.log(`  ${r.key.padEnd(20)} ${r.score.toFixed(2)}  ${r.comment ?? ""}`);
@@ -51,9 +70,13 @@ if (values.local) {
       ({ outputs, referenceOutputs }: Args) =>
         requirementsRecall(outputs as TargetOutputs, referenceOutputs as { mustHaves: string[] }),
       ({ outputs }: Args) => answerLength(outputs as TargetOutputs),
-      ({ outputs }: Args) => grounding(outputs as TargetOutputs, judge),
+      ({ outputs }: Args) => grounding(outputs as TargetOutputs, judge, judgeExamples),
     ],
-    experimentPrefix: values.prefix ?? `${config.model.replace(/^.*:/, "")}-${structuredOutput}-${PROMPT_VERSION}`,
+    summaryEvaluators: [
+      ({ outputs }: { outputs: Record<string, any>[] }) => avgFitScore(outputs as TargetOutputs[]),
+      ({ outputs }: { outputs: Record<string, any>[] }) => unverifiedShare(outputs as TargetOutputs[]),
+    ],
+    experimentPrefix: values.prefix ?? `${config.model.replace(/^.*:/, "")}-${structuredOutput}-${promptVersion}`,
     metadata,
     maxConcurrency: 2,
   });

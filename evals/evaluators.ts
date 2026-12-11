@@ -1,4 +1,5 @@
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
+import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 import { ANSWER_WORD_LIMIT } from "../src/prompts.js";
 import type { FitReport, JobRequirements } from "../src/schemas.js";
@@ -79,8 +80,41 @@ Numbers, employers, technologies and outcomes must appear in the cited entries.
 General statements of motivation or style don't need support.
 List every ungrounded claim, quoted. grounded is true only if the list is empty.`;
 
+/**
+ * Hand-scored judge corrections from aligning the judge (experiment 3).
+ * They quote real answers, so they live in the git-ignored evals/data/.
+ */
+export const JudgeExample = z.object({
+  input: z.string().describe("The answer and cited entries, as the judge saw them"),
+  verdict: GroundingVerdict,
+  note: z.string().optional().describe("Why the human score differs from the judge's"),
+});
+export type JudgeExample = z.infer<typeof JudgeExample>;
+
+export const JUDGE_EXAMPLES_PATH = "evals/data/judge-examples.json";
+
+export function loadJudgeExamples(path = JUDGE_EXAMPLES_PATH): JudgeExample[] {
+  if (!existsSync(path)) return [];
+  return z.array(JudgeExample).parse(JSON.parse(readFileSync(path, "utf8")));
+}
+
+export function judgeSystemPrompt(examples: JudgeExample[]): string {
+  if (examples.length === 0) return GROUNDING_PROMPT;
+  const shots = examples
+    .map((e, i) => `Example ${i + 1}:
+${e.input}
+Correct verdict: ${JSON.stringify(e.verdict)}${e.note ? `
+Why: ${e.note}` : ""}`)
+    .join("\n\n");
+  return `${GROUNDING_PROMPT}\n\nCalibrated examples from the candidate's own scoring:\n\n${shots}`;
+}
+
 /** LLM-as-judge: every claim in the drafted answers maps to a cited entry. */
-export async function grounding(outputs: TargetOutputs, judge: BaseChatModel): Promise<EvalResult> {
+export async function grounding(
+  outputs: TargetOutputs,
+  judge: BaseChatModel,
+  examples: JudgeExample[] = [],
+): Promise<EvalResult> {
   const answers = outputs.report?.answers ?? [];
   if (answers.length === 0) return { key: "grounding", score: 1, comment: "no answers to check" };
 
@@ -94,7 +128,7 @@ export async function grounding(outputs: TargetOutputs, judge: BaseChatModel): P
   const verdict = await judge
     .withStructuredOutput(GroundingVerdict, { name: "GroundingVerdict" })
     .invoke([
-      { role: "system", content: GROUNDING_PROMPT },
+      { role: "system", content: judgeSystemPrompt(examples) },
       { role: "user", content: body },
     ]);
   const v = GroundingVerdict.parse(verdict);
@@ -103,4 +137,21 @@ export async function grounding(outputs: TargetOutputs, judge: BaseChatModel): P
     score: v.grounded && v.ungroundedClaims.length === 0 ? 1 : 0,
     comment: v.ungroundedClaims.length ? v.ungroundedClaims.join(" | ") : "all claims grounded",
   };
+}
+
+/** Summary evaluator: mean fit score across the dataset. */
+export function avgFitScore(all: TargetOutputs[]): EvalResult {
+  const scores = all.map((o) => o.report?.fitScore).filter((s): s is number => typeof s === "number");
+  const mean = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+  return { key: "avg_fit_score", score: Math.round(mean * 100) / 100, comment: `${scores.length} reports` };
+}
+
+/**
+ * Summary evaluator: share of runs whose answers stayed unverified after the
+ * citationGuard retry. A deterministic stand-in for "share with ungrounded
+ * claims"; the per-run grounding judge covers claims that cite real ids.
+ */
+export function unverifiedShare(all: TargetOutputs[]): EvalResult {
+  const bad = all.filter((o) => o.citationIssues.length > 0).length;
+  return { key: "unverified_share", score: all.length ? bad / all.length : 0, comment: `${bad}/${all.length} runs` };
 }
