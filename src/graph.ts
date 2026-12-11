@@ -3,6 +3,7 @@ import type { BaseCheckpointSaver } from "@langchain/langgraph";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { createCitationGuardMiddleware } from "./middleware/citationGuard.js";
 import { createExperienceContextMiddleware } from "./middleware/experienceContext.js";
+import { createStructuredOutputRetryMiddleware } from "./middleware/structuredOutputRetry.js";
 import type { Tracker } from "./lib/tracker.js";
 import { SYSTEM_PROMPT } from "./prompts.js";
 import { FitReport, type ExperienceEntry } from "./schemas.js";
@@ -11,7 +12,9 @@ import { createListApplicationsTool } from "./tools/listApplications.js";
 import { createSaveApplicationTool, SAVE_APPLICATION } from "./tools/saveApplication.js";
 import { createSearchExperienceTool } from "./tools/searchExperience.js";
 
-const fitReportToolStrategy = () => toolStrategy(FitReport);
+// handleError: false makes a bad FitReport throw, so structuredOutputRetry can
+// retry it inside the model node (see that file for why).
+const fitReportToolStrategy = () => toolStrategy(FitReport, { handleError: false });
 
 /**
  * Both strategies yield a FitReport. createAgent's types accept one strategy
@@ -70,6 +73,7 @@ export function buildAgent({
         },
       }),
       createCitationGuardMiddleware(experience.map((e) => e.id)),
+      createStructuredOutputRetryMiddleware(),
     ],
     checkpointer,
   });
