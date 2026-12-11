@@ -1,0 +1,10 @@
+{
+  "id": "fake-backend-role",
+  "inputs": {
+    "adText": "Made-up Widgets Co is hiring a Senior Backend Engineer in Melbourne (hybrid).\n\nYou must have: strong TypeScript and Node.js, PostgreSQL, API design, and experience leading a small team.\nNice to have: LLM agents or tool calling.\n\nScreening questions:\n1. Tell us about a backend system you led end to end.\n2. How have you improved the performance of an API?"
+  },
+  "referenceOutputs": {
+    "mustHaves": ["TypeScript", "Node.js", "PostgreSQL", "API design", "team leadership"],
+    "goodAnswerNotes": ["Mentions the payments API rebuild and the latency improvement"]
+  }
+}

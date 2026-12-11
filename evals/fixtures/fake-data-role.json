@@ -1,0 +1,10 @@
+{
+  "id": "fake-data-role",
+  "inputs": {
+    "adText": "Pretend Analytics needs a Data Engineer (Sydney or remote).\n\nRequired: Airflow, AWS, Terraform, Python.\nBonus: mentoring junior engineers.\n\nPlease answer: Describe a data pipeline you made more reliable."
+  },
+  "referenceOutputs": {
+    "mustHaves": ["Airflow", "AWS", "Terraform", "Python"],
+    "goodAnswerNotes": ["Mentions moving cron jobs to Airflow and fewer failed runs"]
+  }
+}

@@ -13,7 +13,8 @@
     "eval": "tsx evals/run.ts",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
-    "eval:pull": "tsx evals/pull.ts"
+    "eval:pull": "tsx evals/pull.ts",
+    "eval:push": "tsx evals/dataset.ts"
   },
   "dependencies": {
     "@langchain/anthropic": "1.6.9",
