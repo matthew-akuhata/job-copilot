@@ -11,6 +11,7 @@ const ConfigSchema = z.object({
   model: z.string().min(1),
   anthropicApiKey: z.string().min(1).optional(),
   experiencePath: z.string().min(1),
+  structuredOutput: z.enum(["tool", "provider"]),
   langsmithTracing: z.boolean(),
   langsmithProject: z.string().optional(),
 });
@@ -24,6 +25,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     model: env.MODEL || DEFAULT_MODEL,
     anthropicApiKey: env.APP_ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || undefined,
     experiencePath: env.EXPERIENCE_PATH || "data/experience.md",
+    structuredOutput: env.STRUCTURED_OUTPUT || "tool",
     langsmithTracing: env.LANGSMITH_TRACING === "true",
     langsmithProject: env.LANGSMITH_PROJECT || undefined,
   });

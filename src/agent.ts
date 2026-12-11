@@ -8,4 +8,8 @@ const config = loadConfig();
 
 const { entries } = loadExperienceBank(config.experiencePath);
 
-export const agent = buildAgent({ model: createModel(config), experience: entries });
+export const agent = buildAgent({
+  model: createModel(config),
+  experience: entries,
+  structuredOutput: config.structuredOutput,
+});
