@@ -1,4 +1,11 @@
-import { createAgent, humanInTheLoopMiddleware, providerStrategy, toolStrategy } from "langchain";
+import {
+  createAgent,
+  humanInTheLoopMiddleware,
+  modelCallLimitMiddleware,
+  providerStrategy,
+  summarizationMiddleware,
+  toolStrategy,
+} from "langchain";
 import type { BaseCheckpointSaver } from "@langchain/langgraph";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { createCitationGuardMiddleware } from "./middleware/citationGuard.js";
@@ -25,6 +32,8 @@ function fitReportFormat(strategy: StructuredOutputStrategy) {
     ? (providerStrategy(FitReport) as unknown as ReturnType<typeof fitReportToolStrategy>)
     : fitReportToolStrategy();
 }
+
+export const MODEL_CALL_LIMIT = 12;
 
 export type StructuredOutputStrategy = "tool" | "provider";
 
@@ -62,8 +71,14 @@ export function buildAgent({
     ],
     systemPrompt: SYSTEM_PROMPT,
     responseFormat: fitReportFormat(structuredOutput),
+    // Order matters: before-hooks run first to last, after-hooks last to first.
     middleware: [
+      // Captures requirements and injects matching entries before each call.
       createExperienceContextMiddleware(experience),
+      // Keeps long drafting threads cheap. Runs after experienceContext has
+      // copied the requirements into state, so trimming can't lose them.
+      summarizationMiddleware({ model, trigger: { tokens: 6000 }, keep: { messages: 12 } }),
+      // Pauses for approval before save_application writes to the tracker.
       humanInTheLoopMiddleware({
         interruptOn: {
           [SAVE_APPLICATION]: {
@@ -72,6 +87,9 @@ export function buildAgent({
           },
         },
       }),
+      // Stops a looping run after 12 model calls.
+      modelCallLimitMiddleware({ runLimit: MODEL_CALL_LIMIT, exitBehavior: "end" }),
+      // Checks the final report's citations; may send the model back once.
       createCitationGuardMiddleware(experience.map((e) => e.id)),
       createStructuredOutputRetryMiddleware(),
     ],
