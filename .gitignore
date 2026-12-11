@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+data/tracker.db*
+data/checkpoints.db*
+.langgraph_api/
+coverage/
+*.log
+.DS_Store
+
+# Personal data: never commit (see CLAUDE.md)
+data/experience.md
+evals/data/

@@ -1,0 +1,43 @@
+{
+  "name": "job-copilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "langgraphjs dev",
+    "cli": "tsx src/cli.ts",
+    "eval": "tsx evals/run.ts",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit",
+    "eval:pull": "tsx evals/pull.ts"
+  },
+  "dependencies": {
+    "@langchain/anthropic": "1.6.9",
+    "@langchain/core": "1.5.4",
+    "@langchain/langgraph": "1.7.8",
+    "@langchain/langgraph-checkpoint-sqlite": "1.1.1",
+    "better-sqlite3": "12.11.1",
+    "langchain": "1.6.11",
+    "langsmith": "0.14.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@langchain/langgraph-cli": "1.10.0",
+    "@types/better-sqlite3": "7.6.13",
+    "@types/node": "26.6.12",
+    "dotenv": "18.0.10",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
+  }
+}
