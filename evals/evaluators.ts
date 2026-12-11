@@ -1,7 +1,7 @@
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
-import { ANSWER_WORD_LIMIT } from "../src/prompts.js";
+import { ANSWER_WORD_LIMIT, COVER_LETTER_WORD_LIMIT } from "../src/prompts.js";
 import type { FitReport, JobRequirements } from "../src/schemas.js";
 
 /** What the eval target returns for one ad. */
@@ -68,6 +68,14 @@ export function answerLength(outputs: TargetOutputs, limit = ANSWER_WORD_LIMIT):
   };
 }
 
+/** 1 when the cover letter (if any) is within its word limit. */
+export function letterLength(outputs: TargetOutputs, limit = COVER_LETTER_WORD_LIMIT): EvalResult {
+  const letter = outputs.report?.coverLetter;
+  if (!letter) return { key: "letter_length", score: 1, comment: "no cover letter" };
+  const n = letter.paragraphs.map((p) => p.text).join(" ").split(/\s+/).filter(Boolean).length;
+  return { key: "letter_length", score: n <= limit ? 1 : 0, comment: `${n} words (limit ${limit})` };
+}
+
 export const GroundingVerdict = z.object({
   ungroundedClaims: z.array(z.string()).describe("Claims not supported by the cited entries, quoted"),
   grounded: z.boolean().describe("True only if every claim is supported by a cited entry"),
@@ -115,7 +123,13 @@ export async function grounding(
   judge: BaseChatModel,
   examples: JudgeExample[] = [],
 ): Promise<EvalResult> {
-  const answers = outputs.report?.answers ?? [];
+  // Cover-letter body paragraphs are checked exactly like screening answers.
+  const answers = [
+    ...(outputs.report?.answers ?? []),
+    ...(outputs.report?.coverLetter?.paragraphs ?? [])
+      .filter((p) => p.kind === "body")
+      .map((p, i) => ({ question: `cover letter body paragraph ${i + 1}`, answer: p.text, citedIds: p.citedIds })),
+  ];
   if (answers.length === 0) return { key: "grounding", score: 1, comment: "no answers to check" };
 
   const body = answers

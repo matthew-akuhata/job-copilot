@@ -26,6 +26,20 @@ export const ExperienceEntry = z.object({
 });
 export type ExperienceEntry = z.infer<typeof ExperienceEntry>;
 
+/** A grounded cover letter: body paragraphs must cite experience entries. */
+export const CoverLetter = z.object({
+  paragraphs: z
+    .array(
+      z.object({
+        kind: z.enum(["opening", "body", "closing"]),
+        text: z.string(),
+        citedIds: z.array(z.string()).describe("Ids of every entry this paragraph relies on; required for body paragraphs"),
+      }),
+    )
+    .min(2),
+});
+export type CoverLetter = z.infer<typeof CoverLetter>;
+
 /** The agent's final structured answer for one job ad. */
 export const FitReport = z.object({
   company: z.string(),
@@ -50,6 +64,7 @@ export const FitReport = z.object({
       }),
     )
     .describe("Drafted answers to the ad's screening questions"),
+  coverLetter: CoverLetter.optional().describe("Only when the user asks for a cover letter"),
 }).meta({ title: "FitReport", description: "Final fit report for one job ad" });
 export type FitReport = z.infer<typeof FitReport>;
 

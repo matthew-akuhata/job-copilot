@@ -20,7 +20,7 @@ export function createTarget(opts: {
 }) {
   const byId = new Map(opts.experience.map((e) => [e.id, e.body]));
 
-  return async (inputs: { adText: string }): Promise<TargetOutputs> => {
+  return async (inputs: { adText: string; followUp?: string }): Promise<TargetOutputs> => {
     const agent = buildAgent({
       ...opts,
       tracker: new Tracker(":memory:"),
@@ -35,10 +35,23 @@ export function createTarget(opts: {
       state = await agent.invoke(new Command({ resume: { decisions } }), config);
     }
 
+    // Optional second turn, e.g. "Write a cover letter for this role."
+    if (inputs.followUp) {
+      state = await agent.invoke({ messages: [new HumanMessage(inputs.followUp)] }, config);
+      for (let i = 0; state.__interrupt__?.length && i < 3; i++) {
+        const n = state.__interrupt__.flatMap((x: any) => x.value?.actionRequests ?? []).length || 1;
+        state = await agent.invoke(
+          new Command({ resume: { decisions: Array.from({ length: n }, () => ({ type: "approve" })) } }),
+          config,
+        );
+      }
+    }
+
     const report = state.structuredResponse as FitReport | undefined;
     const ids = new Set([
       ...(report?.answers.flatMap((a) => a.citedIds) ?? []),
       ...(report?.matched.flatMap((m) => m.experienceIds) ?? []),
+      ...(report?.coverLetter?.paragraphs.flatMap((p) => p.citedIds) ?? []),
     ]);
     return {
       requirements: state.jobRequirements as JobRequirements | undefined,

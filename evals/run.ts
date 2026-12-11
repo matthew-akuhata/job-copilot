@@ -10,6 +10,7 @@ import {
   answerLength,
   avgFitScore,
   grounding,
+  letterLength,
   loadJudgeExamples,
   requirementsRecall,
   unverifiedShare,
@@ -56,6 +57,7 @@ if (values.local) {
     const results = [
       requirementsRecall(out, ex.referenceOutputs),
       answerLength(out),
+      letterLength(out),
       await grounding(out, judge, judgeExamples),
     ];
     console.log(`\n${ex.id}`);
@@ -64,12 +66,13 @@ if (values.local) {
   }
 } else {
   type Args = { outputs: Record<string, any>; referenceOutputs?: Record<string, any> };
-  const results = await evaluate((inputs: { adText: string }) => target(inputs), {
+  const results = await evaluate((inputs: { adText: string; followUp?: string }) => target(inputs), {
     data: DATASET_NAME,
     evaluators: [
       ({ outputs, referenceOutputs }: Args) =>
         requirementsRecall(outputs as TargetOutputs, referenceOutputs as { mustHaves: string[] }),
       ({ outputs }: Args) => answerLength(outputs as TargetOutputs),
+      ({ outputs }: Args) => letterLength(outputs as TargetOutputs),
       ({ outputs }: Args) => grounding(outputs as TargetOutputs, judge, judgeExamples),
     ],
     summaryEvaluators: [
