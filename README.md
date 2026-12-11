@@ -45,7 +45,7 @@ src/
   prompts.ts
   schemas.ts            # zod: JobRequirements, FitReport, Application
   tools/                # extract_requirements, search_experience, save_application, list_applications
-  middleware/           # experienceContext, citationGuard (custom)
+  middleware/           # experienceContext, citationGuard, structuredOutputRetry (custom)
   lib/                  # experienceBank.ts, tracker.ts
   cli.ts                # terminal chat with a SQLite checkpointer
 evals/                  # dataset.ts, pull.ts, run.ts, evaluators.ts
