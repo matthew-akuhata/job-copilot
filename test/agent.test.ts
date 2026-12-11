@@ -1,19 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { AIMessage, HumanMessage } from "langchain";
+import { AIMessage, HumanMessage, ToolMessage } from "langchain";
 import { fakeModel } from "@langchain/core/testing";
 import { buildAgent } from "../src/graph.js";
-import { SYSTEM_PROMPT } from "../src/prompts.js";
+import { EXTRACT_REQUIREMENTS } from "../src/tools/extractRequirements.js";
+import { SEARCH_EXPERIENCE } from "../src/tools/searchExperience.js";
+import { exampleEntries, SAMPLE_AD, sampleRequirements } from "./helpers.js";
 
-describe("skeleton agent", () => {
-  it("returns the model's reply and sends the system prompt", async () => {
-    const model = fakeModel().respond(new AIMessage("G'day, paste a job ad to start."));
-    const agent = buildAgent({ model });
+describe("agent with read-only tools", () => {
+  it("extracts requirements, then searches the experience bank", async () => {
+    const model = fakeModel()
+      .structuredResponse(sampleRequirements)
+      .respondWithTools([{ name: EXTRACT_REQUIREMENTS, args: { adText: SAMPLE_AD } }])
+      .respondWithTools([{ name: SEARCH_EXPERIENCE, args: { keywords: ["TypeScript", "API design"] } }])
+      .respond(new AIMessage("Strong match: [payments-api]."));
 
-    const result = await agent.invoke({ messages: [new HumanMessage("hello")] });
+    const agent = buildAgent({ model, experience: exampleEntries() });
+    const result = await agent.invoke({ messages: [new HumanMessage(SAMPLE_AD)] });
 
-    expect(result.messages.at(-1)?.content).toBe("G'day, paste a job ad to start.");
-    expect(model.callCount).toBe(1);
-    const sent = model.calls[0]!.messages;
-    expect(sent[0]!.text).toContain(SYSTEM_PROMPT.split("\n")[0]);
+    const tools = result.messages.filter((m): m is ToolMessage => ToolMessage.isInstance(m));
+    expect(tools.map((t) => t.name)).toEqual([EXTRACT_REQUIREMENTS, SEARCH_EXPERIENCE]);
+    expect(JSON.parse(tools[0]!.text)).toEqual(sampleRequirements);
+    expect(JSON.parse(tools[1]!.text)[0].id).toBe("payments-api");
+    expect(result.messages.at(-1)!.text).toBe("Strong match: [payments-api].");
   });
 });
