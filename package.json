@@ -14,7 +14,10 @@
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "eval:pull": "tsx evals/pull.ts",
-    "eval:push": "tsx evals/dataset.ts"
+    "eval:push": "tsx evals/dataset.ts",
+    "eval:pairwise": "tsx evals/pairwise.ts",
+    "eval:queue": "tsx evals/annotationQueue.ts",
+    "prompt:push": "tsx evals/pushPrompt.ts"
   },
   "dependencies": {
     "@langchain/anthropic": "1.6.9",

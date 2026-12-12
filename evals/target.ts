@@ -16,6 +16,7 @@ export function createTarget(opts: {
   model: BaseChatModel;
   experience: ExperienceEntry[];
   structuredOutput?: StructuredOutputStrategy;
+  systemPrompt?: string;
 }) {
   const byId = new Map(opts.experience.map((e) => [e.id, e.body]));
 
