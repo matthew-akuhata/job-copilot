@@ -41,3 +41,14 @@ export const badReport: FitReport = {
   ...goodReport,
   answers: [{ ...goodReport.answers[0]!, citedIds: ["made-up-id"] }],
 };
+
+export const reportWithLetter: FitReport = {
+  ...goodReport,
+  coverLetter: {
+    paragraphs: [
+      { kind: "opening", text: "I'm applying for the Senior Backend Engineer role at Acme.", citedIds: [] },
+      { kind: "body", text: "I led the payments API rebuild in TypeScript.", citedIds: ["payments-api"] },
+      { kind: "closing", text: "I'd welcome a chat.", citedIds: [] },
+    ],
+  },
+};

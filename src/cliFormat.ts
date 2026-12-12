@@ -42,6 +42,16 @@ export function formatReport(report: FitReport, citationIssues: string[] = []): 
     out.push(a.answer);
     out.push(`   cites: ${a.citedIds.join(", ") || "(none)"} · ${a.answer.split(/\s+/).filter(Boolean).length} words`);
   });
+  if (report.coverLetter) {
+    const letter = report.coverLetter.paragraphs;
+    const n = letter.map((p) => p.text).join(" ").split(/\s+/).filter(Boolean).length;
+    out.push(`\nCover letter (${n} words):\n`);
+    for (const p of letter) {
+      out.push(p.text);
+      if (p.citedIds.length) out.push(`   cites: ${p.citedIds.join(", ")}`);
+      out.push("");
+    }
+  }
   if (citationIssues.length) {
     out.push("\nUNVERIFIED: the citation check failed after a retry. Check these before using the answers:");
     for (const issue of citationIssues) out.push(`  - ${issue}`);

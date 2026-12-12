@@ -3,7 +3,10 @@ import { z } from "zod";
 import type { FitReport } from "../schemas.js";
 
 /** Returns a list of problems; empty means every answer is properly cited. */
-export function checkCitations(report: Pick<FitReport, "answers" | "matched">, validIds: Set<string>): string[] {
+export function checkCitations(
+  report: Pick<FitReport, "answers" | "matched" | "coverLetter">,
+  validIds: Set<string>,
+): string[] {
   const issues: string[] = [];
   report.answers.forEach((a, i) => {
     const label = `Answer ${i + 1} ("${a.question.slice(0, 60)}")`;
@@ -17,12 +20,19 @@ export function checkCitations(report: Pick<FitReport, "answers" | "matched">, v
       if (!validIds.has(id)) issues.push(`Matched requirement "${m.requirement}" cites unknown id "${id}".`);
     }
   });
+  report.coverLetter?.paragraphs.forEach((p, i) => {
+    const label = `Cover letter paragraph ${i + 1} (${p.kind})`;
+    if (p.kind === "body" && p.citedIds.length === 0) issues.push(`${label} cites no experience ids.`);
+    for (const id of p.citedIds) {
+      if (!validIds.has(id)) issues.push(`${label} cites unknown id "${id}".`);
+    }
+  });
   return issues;
 }
 
 /**
  * Runtime grounding guard. After the model produces the FitReport, checks that
- * every answer cites at least one id and that every cited id exists. On the
+ * every answer and cover-letter body paragraph cites at least one id and that every cited id exists. On the
  * first failure it sends the model back with the problems; if the retry still
  * fails, it records the problems in `citationIssues` so the answers are shown
  * as unverified instead of looping.

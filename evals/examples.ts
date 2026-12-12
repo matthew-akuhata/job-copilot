@@ -9,7 +9,10 @@ export const FIXTURE_DIR = "evals/fixtures"; // committed: made-up examples
 /** One eval example, stored as evals/data/<id>.json. */
 export const EvalExample = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
-  inputs: z.object({ adText: z.string().min(1) }),
+  inputs: z.object({
+    adText: z.string().min(1),
+    followUp: z.string().optional().describe('A second user turn, e.g. "Write a cover letter for this role."'),
+  }),
   referenceOutputs: z.object({
     mustHaves: z.array(z.string()).min(1).describe("Hand-labelled essential requirements"),
     goodAnswerNotes: z.array(z.string()).default([]).describe("What a good answer should mention"),
