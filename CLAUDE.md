@@ -1,6 +1,6 @@
 # job-copilot: rules for Claude
 
-- Read README.md "Decisions" before starting work. The technical plan is https://claude.ai/artifact/3fWDfj1g3ah7TfchdhfXdN.
+- Read the "Decisions" section of the technical plan (https://claude.ai/artifact/3fWDfj1g3ah7TfchdhfXdN) before starting work.
 - Never commit personal data: no real experience entries, real job ads, eval labels, tracker rows or `.env`. Use made-up examples in `data/experience.example.md` and `evals/fixtures/`. Check `git diff --cached` for personal content before every commit.
 - Build each milestone as a PR; never merge. PRs are stacked: each targets the previous milestone's branch.
 - Every PR description has a "Concepts" section (LangChain v1 APIs used, why, doc links, what to try in Studio) and a checklist of live checks for Matthew.
