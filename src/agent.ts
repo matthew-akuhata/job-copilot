@@ -1,11 +1,8 @@
-import { createAgent } from "langchain";
-import { SYSTEM_PROMPT } from "./prompts.js";
+import { loadConfig } from "./config.js";
+import { buildAgent } from "./graph.js";
+import { createModel } from "./model.js";
 
-// Milestone 1 (skeleton): a tool-less agent served by `pnpm dev`.
-// No checkpointer here: the LangGraph dev server provides persistence.
-// Tools, middleware and responseFormat arrive in milestones 2 to 4.
-export const agent = createAgent({
-  model: process.env.MODEL ?? "anthropic:claude-haiku-5-5",
-  tools: [],
-  systemPrompt: SYSTEM_PROMPT,
-});
+// Entry point for the LangGraph dev server (see langgraph.json).
+const config = loadConfig();
+
+export const agent = buildAgent({ model: createModel(config) });
