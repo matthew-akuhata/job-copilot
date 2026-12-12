@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HumanMessage, SystemMessage, ToolMessage } from "langchain";
 import { fakeModel } from "@langchain/core/testing";
 import { buildAgent } from "../src/graph.js";
+import { Tracker } from "../src/lib/tracker.js";
 import { EXTRACT_REQUIREMENTS } from "../src/tools/extractRequirements.js";
 import { SEARCH_EXPERIENCE } from "../src/tools/searchExperience.js";
 import { badReport, exampleEntries, goodReport, SAMPLE_AD, sampleRequirements } from "./helpers.js";
@@ -16,7 +17,7 @@ describe("agent", () => {
       .respondWithTools([{ name: SEARCH_EXPERIENCE, args: { keywords: ["TypeScript", "API design"] } }])
       .respondWithTools([{ name: FIT_REPORT, args: goodReport }]);
 
-    const agent = buildAgent({ model, experience: exampleEntries() });
+    const agent = buildAgent({ model, experience: exampleEntries(), tracker: new Tracker(":memory:") });
     const result = await agent.invoke({ messages: [new HumanMessage(SAMPLE_AD)] });
 
     const tools = result.messages.filter((m) => ToolMessage.isInstance(m)).map((m) => (m as ToolMessage).name);
@@ -31,7 +32,7 @@ describe("agent", () => {
       .respondWithTools([{ name: EXTRACT_REQUIREMENTS, args: { adText: SAMPLE_AD } }])
       .respondWithTools([{ name: FIT_REPORT, args: goodReport }]);
 
-    const agent = buildAgent({ model, experience: exampleEntries() });
+    const agent = buildAgent({ model, experience: exampleEntries(), tracker: new Tracker(":memory:") });
     await agent.invoke({ messages: [new HumanMessage(SAMPLE_AD)] });
 
     const systemText = (i: number) =>
@@ -46,7 +47,7 @@ describe("agent", () => {
       .respondWithTools([{ name: FIT_REPORT, args: badReport }])
       .respondWithTools([{ name: FIT_REPORT, args: goodReport }]);
 
-    const agent = buildAgent({ model, experience: exampleEntries() });
+    const agent = buildAgent({ model, experience: exampleEntries(), tracker: new Tracker(":memory:") });
     const result = await agent.invoke({ messages: [new HumanMessage(SAMPLE_AD)] });
 
     expect(model.callCount).toBe(2);
@@ -61,7 +62,7 @@ describe("agent", () => {
       .respondWithTools([{ name: FIT_REPORT, args: badReport }])
       .respondWithTools([{ name: FIT_REPORT, args: badReport }]);
 
-    const agent = buildAgent({ model, experience: exampleEntries() });
+    const agent = buildAgent({ model, experience: exampleEntries(), tracker: new Tracker(":memory:") });
     const result = await agent.invoke({ messages: [new HumanMessage(SAMPLE_AD)] });
 
     expect(model.callCount).toBe(2);

@@ -52,3 +52,18 @@ export const FitReport = z.object({
     .describe("Drafted answers to the ad's screening questions"),
 }).meta({ title: "FitReport", description: "Final fit report for one job ad" });
 export type FitReport = z.infer<typeof FitReport>;
+
+export const APPLICATION_STATUSES = ["drafted", "applied", "screening", "interview", "offer", "closed"] as const;
+export const ApplicationStatus = z.enum(APPLICATION_STATUSES);
+export type ApplicationStatus = z.infer<typeof ApplicationStatus>;
+
+/** A tracker row as the agent proposes it. */
+export const Application = z.object({
+  company: z.string().min(1),
+  role: z.string().min(1),
+  url: z.string().url().optional().describe("Link to the ad, if the user gave one"),
+  fitScore: z.number().int().min(1).max(5).optional(),
+  status: ApplicationStatus.default("drafted"),
+  notes: z.string().optional().describe("One or two lines worth remembering about this application"),
+});
+export type Application = z.infer<typeof Application>;
