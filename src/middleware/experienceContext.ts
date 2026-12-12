@@ -1,5 +1,6 @@
 import { createMiddleware, SystemMessage, ToolMessage } from "langchain";
 import type { BaseMessage } from "langchain";
+import { z } from "zod";
 import { searchExperience } from "../lib/experienceBank.js";
 import { JobRequirements, type ExperienceEntry } from "../schemas.js";
 import { EXTRACT_REQUIREMENTS } from "../tools/extractRequirements.js";
@@ -31,15 +32,26 @@ export function formatEntries(entries: ExperienceEntry[]): string {
 }
 
 /**
- * Before every model call, injects the experience entries that match the
- * latest extracted requirements into the system message, so the model drafts
- * from the evidence without having to search for it.
+ * Injects the experience entries that match the current job's requirements
+ * into the system message before every model call.
+ *
+ * beforeModel copies the latest extracted requirements into state
+ * (`jobRequirements`), so they survive summarisation trimming the original
+ * tool message. wrapModelCall then adds the matching entries to the prompt.
  */
 export function createExperienceContextMiddleware(entries: ExperienceEntry[], limit = 8) {
   return createMiddleware({
     name: "experienceContext",
+    stateSchema: z.object({ jobRequirements: JobRequirements.optional() }),
+    beforeModel: (state) => {
+      const latest = latestRequirements(state.messages);
+      if (latest && JSON.stringify(latest) !== JSON.stringify(state.jobRequirements)) {
+        return { jobRequirements: latest };
+      }
+      return undefined;
+    },
     wrapModelCall: (request, handler) => {
-      const requirements = latestRequirements(request.messages);
+      const requirements = request.state.jobRequirements ?? latestRequirements(request.messages);
       if (!requirements) return handler(request);
 
       const keywords = [...requirements.mustHaves, ...requirements.stack, ...requirements.niceToHaves];

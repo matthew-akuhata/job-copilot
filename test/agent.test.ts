@@ -72,3 +72,15 @@ describe("agent", () => {
     ]);
   });
 });
+
+describe("experienceContext state", () => {
+  it("copies the latest requirements into state", async () => {
+    const model = fakeModel()
+      .structuredResponse(sampleRequirements)
+      .respondWithTools([{ name: EXTRACT_REQUIREMENTS, args: { adText: SAMPLE_AD } }])
+      .respondWithTools([{ name: FIT_REPORT, args: goodReport }]);
+    const agent = buildAgent({ model, experience: exampleEntries(), tracker: new Tracker(":memory:") });
+    const result = await agent.invoke({ messages: [new HumanMessage(SAMPLE_AD)] });
+    expect(result.jobRequirements).toEqual(sampleRequirements);
+  });
+});
