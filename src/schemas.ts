@@ -25,3 +25,30 @@ export const ExperienceEntry = z.object({
   body: z.string(),
 });
 export type ExperienceEntry = z.infer<typeof ExperienceEntry>;
+
+/** The agent's final structured answer for one job ad. */
+export const FitReport = z.object({
+  company: z.string(),
+  role: z.string(),
+  fitScore: z.number().int().min(1).max(5).describe("1 = poor fit, 5 = excellent fit"),
+  summary: z.string().describe("Two or three sentences on overall fit"),
+  matched: z
+    .array(
+      z.object({
+        requirement: z.string(),
+        experienceIds: z.array(z.string()).min(1).describe("Ids of the entries that show this"),
+      }),
+    )
+    .describe("Requirements the candidate meets, with the evidence"),
+  gaps: z.array(z.string()).describe("Requirements with no supporting experience entry"),
+  answers: z
+    .array(
+      z.object({
+        question: z.string(),
+        answer: z.string(),
+        citedIds: z.array(z.string()).describe("Ids of every experience entry the answer relies on"),
+      }),
+    )
+    .describe("Drafted answers to the ad's screening questions"),
+}).meta({ title: "FitReport", description: "Final fit report for one job ad" });
+export type FitReport = z.infer<typeof FitReport>;
