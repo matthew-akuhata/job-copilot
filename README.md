@@ -65,26 +65,3 @@ test/                   # vitest unit tests for lib/ and tools/
 7. **Cover letter.** Drafted from the same `FitReport`, checked by the same grounding evaluator.
 
 Each milestone has a GitHub issue with tasks and acceptance criteria.
-
-## Decisions
-
-Agreed on 2026-12-11, on top of the technical plan.
-
-1. **Learning first.** When choices conflict, pick the one that exercises more of LangChain v1. The bar for "done" is a tool trusted for real applications, not polish.
-2. **Model.** Anthropic by default, `claude-haiku-5-5` as `MODEL`. Other providers only as eval comparisons.
-3. **Personal data stays out of git.** The real experience bank (`data/experience.md`), real eval ads and labels (`evals/data/`) and the tracker are git-ignored. Only made-up examples are committed.
-4. **LangSmith may see personal data** (traces, datasets, Context Hub). Git history may not.
-5. **Eval dataset.** LangSmith holds the shared copy; `pnpm eval:pull` rebuilds `evals/data/` locally.
-6. **Scope.** v1 drafts a fit report and screening answers. Cover letter is milestone 7. Resume tailoring is a later extension.
-7. **Input.** Ads are pasted as text. No URL fetching in v1.
-8. **Live grounding guard.** `citationGuard` middleware checks every drafted answer cites at least one experience id and that every cited id exists; it retries once, then flags the answer as unverified.
-9. **Tracker.** Local SQLite, as planned.
-10. **Workflow.** Each milestone is built as a PR by Claude and reviewed and merged by Matthew. PRs are stacked and opened together; merge them bottom-up. Every PR description has a "Concepts" section (v1 APIs used, why, doc links, what to try in Studio).
-11. **Verification.** CI runs `pnpm typecheck` and `pnpm test` with LangChain fake chat models and no secrets. Live runs with the real key are rare (one Haiku smoke run per PR at most). LangSmith checks are left as checkboxes in each PR.
-
-## Later extensions
-
-- Resume tailoring (needs a resume source format and a renderer).
-- Rebuild on Deep Agents (`createDeepAgent`) and compare traces and eval scores.
-- Expose `search_experience` through a small local MCP server.
-- Hosting: a Next.js route on Vercel, or LangSmith Plus to deploy the graph to Agent Server.
